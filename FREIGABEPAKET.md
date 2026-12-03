@@ -4,7 +4,7 @@
 ### Argumente
 1. Funktion: Ankündigungen entfernt, Wartungstexte und technische Befunde korrigiert; Release-Skript wieder importierbar. Nachweis: Shadow-Run.
 2. Qualität: 11 ✅ / 1 ⚠️ / 0 ❌ in der Macher-Selbstprüfung; keine neuen Pakete oder Secrets; kein CI-Workflow in der einfachen Variante.
-3. Risiko: falsche Projektannahme (H) und alte externe Links (M); deshalb kein Merge ohne Bestätigung. Rollback über vorherigen Pages-Commit.
+3. Risiko: alte externe Links (M); der Umfang ist bestätigt, Merge nur mit separater Freigabe. Rollback über vorherigen Pages-Commit.
 4. Kosten: keine neue Laufzeitkomponente; Modellkosten nicht gemessen.
 
 ### Bestätigter Umfang
@@ -14,8 +14,8 @@ Am 03.12.2026 um 09:15 Uhr (Europe/Berlin) durch Thomas bestätigt: Wortmeldung 
 ZIP dient der Sichtprüfung. Für einen Klon den Patch verwenden, damit Löschungen übernommen werden:
 ```sh
 git switch -c shadow/WEB-CLEANUP-01-manuell
-git apply --check WEB-CLEANUP-01-EINFACH.patch
-git apply WEB-CLEANUP-01-EINFACH.patch
+git apply --check WEB-CLEANUP-01-FERTIG.patch
+git apply WEB-CLEANUP-01-FERTIG.patch
 python3 -m unittest discover -s tests -v
 git diff --check
 git add -A
