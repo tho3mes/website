@@ -15,6 +15,8 @@ Kurztext je Version: eine Zeile mit "> " im Changelog-Abschnitt (landet in den R
 sonst die Stichworte der ersten Punkte unter **Neu**. Nur Standardbibliothek, keine Abhaengigkeiten.
 Test ohne Netz: NEU_TESTDATEN=<datei.json> python3 tools/neuigkeiten.py
 """
+import base64
+import hashlib
 import html
 import json
 import os
@@ -186,6 +188,19 @@ def kuerzen(t, n):
     return esc(roh[:n - 2].rsplit(" ", 1)[0] + " …")
 
 
+def jsonld_hashes(text):
+    bloecke = re.findall(r'<script\b[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', text, re.S | re.I)
+    return ["'sha256-" + base64.b64encode(hashlib.sha256(x.encode("utf-8")).digest()).decode("ascii") + "'" for x in bloecke]
+
+def csp_aktualisieren(text):
+    hashes = jsonld_hashes(text)
+    def meta(m):
+        teile = [x.strip() for x in html.unescape(m.group(2)).split(";") if x.strip()]
+        erg = ["script-src 'self'" + ((" " + " ".join(hashes)) if hashes else "") if x.startswith("script-src ") else x for x in teile]
+        return m.group(1) + "; ".join(erg) + m.group(3)
+    return re.sub(r'(<meta\s+http-equiv="Content-Security-Policy"\s+content=")([^"]+)(")', meta, text, count=1, flags=re.I)
+
+
 def main():
     heute = date.today()
     with open(SEITE, encoding="utf-8") as f:
@@ -208,6 +223,7 @@ def main():
             hinweis = '\n      <p class="neu-hinweis"><a href="#neu"><span class="neu-marke">Neu</span>' + text + '</a></p>\n      '
             karte = '\n        <span class="neu-zeile"><span class="neu-marke">Neu</span>Version ' + esc(kv) + '</span>\n        '
         seite_neu = re.sub(r'("softwareVersion":\s*")[^"]*(")', lambda x: x.group(1) + v + x.group(2), seite_neu)
+    seite_neu = csp_aktualisieren(seite_neu)
     # Hinweis und Karte nur neu schreiben, wenn eine Version dazukam oder die Frist abgelaufen ist;
     # sonst bleibt ein von Hand formulierter Hinweis stehen
     if neu or not frisch:
@@ -223,6 +239,7 @@ def main():
         with open(START, encoding="utf-8") as f:
             start = f.read()
         start_neu = ersetzen(start, "karte", karte) if (neu or not frisch) else start
+        start_neu = csp_aktualisieren(start_neu)
         if start_neu != start:
             with open(START, "w", encoding="utf-8") as f:
                 f.write(start_neu)
